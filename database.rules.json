@@ -1,0 +1,16 @@
+{
+  "rules": {
+    "rooms": {
+      "$code": {
+        ".read": true,
+        ".write": true
+      }
+    },
+    "rooms2": {
+      "$code": {
+        ".read": true,
+        ".write": true
+      }
+    }
+  }
+}

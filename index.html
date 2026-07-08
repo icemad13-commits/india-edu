@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>종교 선택의 갈림길 · 1차 시뮬레이션</title>
+<style>
+  :root{
+    --brown:#7A5C3E; --brown-d:#5B4632; --cream:#FAF6EF; --card:#FFFFFF;
+    --line:#E4DAC9; --ink:#2C2620; --muted:#8A8072;
+    --teal:#1D9E75; --teal-bg:#E1F5EE; --gray:#B4B2A9; --gray-bg:#F1EFE8;
+    --orange:#C05A2C; --gold:#C0862C; --amber-bg:#FAEEDA;
+    --green:#639922; --danger:#A32D2D; --danger-bg:#FCEBEB;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  body{margin:0; font-family:'Malgun Gothic','Apple SD Gothic Neo','Noto Sans KR',sans-serif;
+    background:var(--cream); color:var(--ink); line-height:1.6}
+  #root{max-width:640px; margin:0 auto; padding:18px 16px 40px; min-height:100vh}
+  h1{font-size:22px; margin:0 0 4px; color:var(--brown)}
+  h2{font-size:17px; margin:0 0 10px; color:var(--brown)}
+  .sub{color:var(--muted); font-size:13px; margin:0 0 20px}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px; margin-bottom:14px}
+  label{display:block; font-size:13px; color:var(--muted); margin:0 0 5px}
+  input{width:100%; font-size:16px; padding:11px 12px; border:1px solid var(--line);
+    border-radius:9px; background:#fff; color:var(--ink); font-family:inherit; margin-bottom:12px}
+  input:focus{outline:none; border-color:var(--brown)}
+  .code-in{text-align:center; letter-spacing:8px; font-size:26px; font-weight:700}
+  button{font-family:inherit; cursor:pointer; border:none; font-size:15px; border-radius:10px; transition:transform .06s}
+  button:active{transform:scale(.98)}
+  button:disabled{opacity:.5; cursor:default}
+  .btn-primary{background:var(--brown); color:#fff; padding:13px; width:100%; font-weight:700}
+  .btn-choice{background:#fff; border:1.5px solid var(--line); color:var(--ink); padding:15px; width:100%;
+    text-align:left; margin-bottom:10px; font-weight:500}
+  .btn-choice:hover{border-color:var(--brown)}
+  .btn-ghost{background:#fff; border:1px solid var(--line); color:var(--brown); padding:11px 14px}
+  .btn-row{display:flex; gap:10px}
+  .role-btn{flex:1; background:#fff; border:1.5px solid var(--line); border-radius:14px; padding:22px 14px; text-align:center}
+  .role-btn:hover{border-color:var(--brown)}
+  .role-btn .ic{font-size:30px; margin-bottom:6px}
+  .role-btn .t{font-size:16px; font-weight:700; color:var(--brown)}
+  .role-btn .d{font-size:12px; color:var(--muted); margin-top:3px}
+  .pill{display:inline-block; padding:3px 12px; border-radius:20px; font-size:12px; font-weight:700; color:#fff}
+  .stat-row{display:flex; justify-content:space-between; align-items:center; padding-bottom:12px; margin-bottom:14px; border-bottom:1px solid var(--line)}
+  .stat .k{font-size:12px; color:var(--muted)}
+  .stat .v{font-size:20px; font-weight:700}
+  .codebig{font-size:30px; letter-spacing:6px; font-weight:800; color:var(--brown)}
+  .bars{display:flex; align-items:flex-end; gap:22px; height:170px; padding:0 6px; margin-bottom:8px}
+  .bar-col{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; height:100%}
+  .bar-n{font-size:16px; font-weight:700; margin-bottom:4px}
+  .bar{width:100%; border-radius:9px 9px 0 0; transition:height .5s ease; min-height:3px}
+  .bar-labels{display:flex; gap:22px; padding:0 6px; margin-bottom:4px}
+  .bar-labels div{flex:1; text-align:center; font-size:13px; color:var(--muted)}
+  .cum-row{display:flex; align-items:center; gap:8px; font-size:12px; margin-top:7px}
+  .cum-row .rk{width:34px; color:var(--muted); font-weight:700}
+  .cum-seg{height:18px; display:flex; align-items:center; justify-content:center; color:#fff; font-size:11px; font-weight:700; overflow:hidden; white-space:nowrap}
+  .waitbox{text-align:center; padding:36px 16px; color:var(--muted)}
+  .waitbox .ic{font-size:34px; margin-bottom:10px}
+  .dot{display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--teal); margin-right:6px; animation:pulse 1.2s infinite}
+  @keyframes pulse{0%,100%{opacity:.3}50%{opacity:1}}
+  .namechip{display:inline-block; background:var(--gray-bg); border-radius:16px; padding:5px 12px; font-size:13px; margin:0 6px 6px 0}
+  .cardtext{font-size:15px; color:var(--ink); line-height:1.7}
+  .quote{font-style:italic; color:var(--brown-d)}
+  .small{font-size:12px; color:var(--muted)}
+  .err{background:var(--danger-bg); color:var(--danger); border-radius:9px; padding:10px 12px; font-size:13px; margin-bottom:12px}
+  .compare-h{display:flex; font-size:12px; color:var(--muted); margin:14px 0 4px}
+  .cbar{height:22px; border-radius:6px; display:flex; align-items:center; color:#fff; font-size:12px; font-weight:700; padding-left:8px}
+  .banner{background:var(--danger-bg); color:var(--danger); text-align:center; padding:10px; font-size:13px; font-weight:700}
+</style>
+</head>
+<body>
+<div id="root"><div class="waitbox"><div class="dot"></div> 불러오는 중…</div></div>
+
+<!-- ===== Firebase SDK (compat 버전: 설정이 가장 간단) ===== -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+<!-- ===== 여기에 본인의 Firebase 설정을 붙여넣으세요 ===== -->
+<script src="./firebase-config.js"></script>
+
+<script>
+"use strict";
+/* ===================== 콘텐츠 데이터 ===================== */
+const CHARACTERS = [
+  {name:"데바다타", varna:"브라만", job:"제사장", life:"왕실 제사를 도맡아 부와 명예를 누린다. 베다를 암송할 수 있는 건 우리 가문뿐."},
+  {name:"바라드바자", varna:"브라만", job:"가난한 학자", life:"브라만이지만 집안이 기울었다. 경전을 읽을수록 의문이 생긴다."},
+  {name:"아자타샤트루", varna:"크샤트리아", job:"장군", life:"전쟁에서 공을 세웠지만, 죽어간 병사들이 꿈에 나온다."},
+  {name:"싯다르타", varna:"크샤트리아", job:"젊은 왕자", life:"부족함 없이 자랐지만 성 밖 백성들의 삶이 궁금하다."},
+  {name:"수닷타", varna:"바이샤", job:"대상인", life:"돈은 많지만 신분 때문에 무시당한다. 제사 비용을 내도 아래로 본다."},
+  {name:"고팔라", varna:"바이샤", job:"농민", life:"성실히 일하지만 수확의 상당량을 세금과 제사 비용으로 낸다."},
+  {name:"비슈바카르만", varna:"바이샤", job:"도공", life:"손재주로 먹고살 만하다. 하지만 아들도 평생 도공이어야 한다니."},
+  {name:"마탕가", varna:"수드라", job:"하인", life:"경전 소리를 어깨너머로 들으면 벌을 받는다. 나도 기도하고 싶다."},
+  {name:"수자타", varna:"수드라", job:"직조공", life:"열심히 일해도 신분의 벽은 그대로다. 다음 생을 바랄 뿐."},
+  {name:"찬달라", varna:"바르나 밖", job:"청소부", life:"사람들이 스치는 것조차 꺼린다. 나 같은 사람도 구원받을까?"},
+  {name:"암라팔리", varna:"바이샤", job:"상인의 딸", life:"영리하지만 여자라서, 바이샤라서 이중으로 무시당한다."},
+  {name:"카르나", varna:"크샤트리아", job:"하급 병사", life:"제일 앞에서 목숨을 걸지만 대가는 적다. 내 복은 누가 챙기나."},
+];
+const VARNA_COLOR = {"브라만":"#8E6BAE","크샤트리아":"#B5443C","바이샤":"#C0862C","수드라":"#5B7A5B","바르나 밖":"#666"};
+const ROUNDS = {
+  1:{era:"라운드 1 · 브라만교의 시대", card:"가뭄이 들자 브라만들이 마을마다 제사 비용을 걷는다. 수드라와 바르나 밖 사람은 제사 근처에도 올 수 없다.",
+     q:"지금의 삶에 만족하는가?", opts:[{k:"a",label:"만족한다",color:"#B4B2A9"},{k:"b",label:"불만이다",color:"#C05A2C"}]},
+  2:{era:"라운드 2 · 부처의 등장", card:'"태어남이 아니라 행동이 사람을 정한다. 신분과 관계없이 누구나 깨달을 수 있다. 천 번의 제사보다 한 순간의 바른 마음이 낫다."',
+     q:"개종할 것인가?", opts:[{k:"a",label:"브라만교를 유지한다",color:"#B4B2A9"},{k:"b",label:"불교로 개종한다",color:"#1D9E75"}]},
+  3:{era:"라운드 3 · 굽타 왕조의 시대", card:"왕실이 힌두교를 적극 지원한다. 친숙한 신들과 축제가 넘치고, 어려운 수행 없이 신을 모시면 된다. 불교 사원은 후원이 줄어 대중과 멀어진다.",
+     q:"최종 선택은?", opts:[{k:"a",label:"불교",color:"#1D9E75"},{k:"b",label:"힌두교",color:"#C05A2C"}]},
+};
+const HISTORY = {2:{b:55}, 3:{a:20,b:80}};
+
+/* ===================== Firebase 초기화 ===================== */
+let db=null, fbOk=false, fbErr="";
+try{
+  if(typeof firebaseConfig==="undefined") throw new Error("firebase-config.js 파일이 없거나 설정이 비어 있습니다.");
+  firebase.initializeApp(firebaseConfig);
+  db=firebase.database();
+  fbOk=true;
+}catch(e){ fbErr=e.message||String(e); }
+
+/* Firebase 경로: rooms/{code}/meta,  rooms/{code}/students/{id} */
+const metaRef=c=>db.ref("rooms/"+c+"/meta");
+const stuRef=(c,id)=>db.ref("rooms/"+c+"/students/"+id);
+const stusRef=c=>db.ref("rooms/"+c+"/students");
+
+/* ===================== 상태 ===================== */
+let st={view:"landing", code:null, id:null, char:null, myVotes:{}};
+let liveMeta=null, liveStudents={};      // 실시간 구독 데이터
+let subMeta=null, subStudents=null;      // 구독 해제 핸들
+function rid(){return Math.random().toString(36).slice(2,9);}
+function newCode(){return String(Math.floor(1000+Math.random()*9000));}
+const root=()=>document.getElementById("root");
+function esc(s){return (s||"").replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+
+function clearSubs(){
+  if(subMeta){ subMeta.off(); subMeta=null; }
+  if(subStudents){ subStudents.off(); subStudents=null; }
+  liveMeta=null; liveStudents={};
+}
+
+/* 로컬 세션 저장 (같은 기기 새로고침 대비) — 안전하게 try/catch */
+function saveSession(obj){ try{ localStorage.setItem("relgame_session", JSON.stringify(obj)); }catch(e){} }
+function loadSession(){ try{ const s=localStorage.getItem("relgame_session"); return s?JSON.parse(s):null; }catch(e){ return null; } }
+function clearSession(){ try{ localStorage.removeItem("relgame_session"); }catch(e){} }
+
+/* ===================== 렌더 ===================== */
+function render(){
+  const v=st.view;
+  if(v==="landing")return renderLanding();
+  if(v==="tLobby")return renderTeacherLobby();
+  if(v==="tRound")return renderTeacherRound();
+  if(v==="tDone")return renderTeacherDone();
+  if(v==="sJoin")return renderStudentJoin();
+  if(v==="sChar")return renderStudentChar();
+  if(v==="sPlay")return renderStudentPlay();
+}
+
+function renderLanding(){
+  clearSubs();
+  root().innerHTML=`
+    ${!fbOk?`<div class="err">⚠️ Firebase 연결 실패: ${esc(fbErr)}<br>firebase-config.js 파일에 본인의 설정을 넣었는지 확인하세요.</div>`:``}
+    <h1>종교 선택의 갈림길</h1>
+    <p class="sub">고대 인도인 인생 시뮬레이션 · 1차(양심) 시뮬레이션</p>
+    <div class="btn-row">
+      <button class="role-btn" onclick="goTeacher()" ${!fbOk?"disabled":""}><div class="ic">🧑‍🏫</div><div class="t">교사</div><div class="d">방을 열고 진행</div></button>
+      <button class="role-btn" onclick="st.view='sJoin';render()" ${!fbOk?"disabled":""}><div class="ic">🙋</div><div class="t">학생</div><div class="d">방 코드로 참여</div></button>
+    </div>
+    <p class="small" style="margin-top:18px">교사가 먼저 방을 열고 코드를 칠판에 띄우면, 학생들이 각자 폰으로 그 코드를 입력해 참여합니다.</p>
+  `;
+}
+
+async function goTeacher(){
+  const code=newCode(); st.code=code; st.view="tLobby";
+  try{ await metaRef(code).set({round:0, ts:Date.now()}); }
+  catch(e){ alert("방 생성 실패: "+e.message); return; }
+  saveSession({role:"teacher", code});
+  render();
+}
+
+function renderTeacherLobby(){
+  root().innerHTML=`
+    <h1>방이 열렸습니다</h1>
+    <p class="sub">이 코드를 칠판에 띄우고 학생들에게 입력하게 하세요</p>
+    <div class="card" style="text-align:center"><div class="small">방 코드</div><div class="codebig">${st.code}</div></div>
+    <div class="card">
+      <div class="stat-row"><div class="stat"><div class="k">참여한 학생</div><div class="v" id="joinN">0명</div></div><div class="dot"></div></div>
+      <div id="names" class="small">아직 참여한 학생이 없습니다.</div>
+    </div>
+    <button class="btn-primary" onclick="teacherStart()">수업 시작 → 라운드 1</button>
+    <button class="btn-ghost" style="width:100%;margin-top:10px" onclick="quit()">나가기</button>`;
+  clearSubs();
+  subStudents=stusRef(st.code);
+  subStudents.on("value", snap=>{
+    liveStudents=snap.val()||{};
+    const arr=Object.values(liveStudents);
+    const jn=document.getElementById("joinN"); if(jn) jn.textContent=arr.length+"명";
+    const nm=document.getElementById("names");
+    if(nm) nm.innerHTML=arr.length?arr.map(s=>`<span class="namechip">${esc(s.name)} · ${esc(s.char.varna)}</span>`).join(""):"아직 참여한 학생이 없습니다.";
+  });
+}
+async function teacherStart(){ await metaRef(st.code).set({round:1, ts:Date.now()}); st.view="tRound"; render(); }
+
+function renderTeacherRound(){
+  root().innerHTML=`<div id="trbody"><div class="waitbox"><div class="dot"></div> 불러오는 중…</div></div>`;
+  clearSubs();
+  subMeta=metaRef(st.code); subMeta.on("value", s=>{ liveMeta=s.val(); drawTeacherRound(); });
+  subStudents=stusRef(st.code); subStudents.on("value", s=>{ liveStudents=s.val()||{}; drawTeacherRound(); });
+}
+function drawTeacherRound(){
+  if(!liveMeta) return; const r=liveMeta.round; if(r===0||r===4) return; const R=ROUNDS[r];
+  const arr=Object.values(liveStudents); let total=arr.length, voted=0; const cnt={a:0,b:0};
+  const cum={1:{a:0,b:0},2:{a:0,b:0},3:{a:0,b:0}};
+  arr.forEach(s=>{ const vt=s.votes||{};
+    [1,2,3].forEach(rr=>{ if(vt[rr]) cum[rr][vt[rr]]++; });
+    if(vt[r]){ voted++; cnt[vt[r]]++; } });
+  const b=document.getElementById("trbody"); if(!b)return;
+  const max=Math.max(cnt.a,cnt.b,1);
+  const cumRow=(rr)=>{ const c=cum[rr]; const t=c.a+c.b||1; const o=ROUNDS[rr].opts;
+    return `<div class="cum-row"><span class="rk">R${rr}</span>
+      <div class="cum-seg" style="background:${o[0].color};width:${Math.round(c.a/t*100)}%;border-radius:6px 0 0 6px">${c.a||""}</div>
+      <div class="cum-seg" style="background:${o[1].color};width:${Math.round(c.b/t*100)}%;border-radius:0 6px 6px 0">${c.b||""}</div></div>`; };
+  b.innerHTML=`
+    <div class="stat-row">
+      <div class="stat"><div class="k">방 코드</div><div class="v" style="letter-spacing:3px">${st.code}</div></div>
+      <div class="stat" style="text-align:center"><div class="k">현재 단계</div><div class="v" style="font-size:15px;color:var(--orange)">${R.era.split(' · ')[1]||R.era}</div></div>
+      <div class="stat" style="text-align:right"><div class="k">투표</div><div class="v">${voted}/${total}명</div></div>
+    </div>
+    <div class="card">
+      <div class="small" style="color:var(--orange);font-weight:700;margin-bottom:6px">${R.era}</div>
+      <div class="cardtext">${R.q==='개종할 것인가?'?`<span class="quote">${esc(R.card)}</span>`:esc(R.card)}</div>
+    </div>
+    <div class="card">
+      <div class="small" style="margin-bottom:12px">지금 이 라운드 — 실시간 집계 <span class="dot"></span></div>
+      <div class="bars">
+        <div class="bar-col"><div class="bar-n">${cnt.a}명</div><div class="bar" style="background:${R.opts[0].color};height:${Math.round(cnt.a/max*100)}%"></div></div>
+        <div class="bar-col"><div class="bar-n">${cnt.b}명</div><div class="bar" style="background:${R.opts[1].color};height:${Math.round(cnt.b/max*100)}%"></div></div>
+      </div>
+      <div class="bar-labels"><div>${esc(R.opts[0].label)}</div><div>${esc(R.opts[1].label)}</div></div>
+    </div>
+    <div class="card"><div class="small" style="margin-bottom:8px">라운드별 여론 이동 (누적)</div>${cumRow(1)}${cumRow(2)}${cumRow(3)}</div>
+    <button class="btn-primary" onclick="teacherNext(${r})">${r<3?`라운드 ${r} 마감 → 라운드 ${r+1}`:`수업 마무리 → 결과 비교`}</button>
+    <button class="btn-ghost" style="width:100%;margin-top:10px" onclick="quit()">나가기</button>`;
+}
+async function teacherNext(r){ const nr=r<3?r+1:4; await metaRef(st.code).set({round:nr, ts:Date.now()}); if(nr===4){ st.view="tDone"; render(); } }
+
+function renderTeacherDone(){
+  root().innerHTML=`<div id="tdbody"><div class="waitbox"><div class="dot"></div> 결과 집계 중…</div></div>`;
+  clearSubs();
+  subStudents=stusRef(st.code); subStudents.on("value", s=>{ liveStudents=s.val()||{}; drawTeacherDone(); });
+}
+function drawTeacherDone(){
+  const arr=Object.values(liveStudents); let total=arr.length;
+  const cum={1:{a:0,b:0},2:{a:0,b:0},3:{a:0,b:0}};
+  arr.forEach(s=>{ const vt=s.votes||{}; [1,2,3].forEach(rr=>{ if(vt[rr]) cum[rr][vt[rr]]++; }); });
+  const pct=(x,t)=>t?Math.round(x/t*100):0;
+  const t2=cum[2].a+cum[2].b, t3=cum[3].a+cum[3].b;
+  const cB2=pct(cum[2].b,t2), cB3=pct(cum[3].b,t3), cA3=pct(cum[3].a,t3);
+  const el=document.getElementById("tdbody"); if(!el)return;
+  el.innerHTML=`
+    <h1>우리 반 vs 실제 역사</h1>
+    <p class="sub">학생 ${total}명의 선택을 실제 인도 역사의 흐름과 비교해 보세요</p>
+    <div class="card">
+      <h2>라운드 2 · 불교로 개종한 비율</h2>
+      <div class="compare-h"><span style="flex:1">우리 반</span></div>
+      <div class="cbar" style="background:var(--teal);width:${Math.max(cB2,8)}%">${cB2}%</div>
+      <div class="compare-h"><span style="flex:1">실제 역사 경향(대략)</span></div>
+      <div class="cbar" style="background:var(--gold);width:${HISTORY[2].b}%">${HISTORY[2].b}%</div>
+      <p class="small" style="margin-top:10px">마우리아 시대(아소카왕)에 불교는 신분 차별이 없어 상인·평민에게 크게 호응받으며 널리 퍼졌습니다.</p>
+    </div>
+    <div class="card">
+      <h2>라운드 3 · 최종 선택</h2>
+      <div class="compare-h"><span style="flex:1">우리 반</span></div>
+      <div style="display:flex;gap:4px"><div class="cbar" style="background:var(--teal);width:${Math.max(cA3,6)}%;border-radius:6px 0 0 6px">불교 ${cA3}%</div><div class="cbar" style="background:var(--orange);width:${Math.max(cB3,6)}%;border-radius:0 6px 6px 0">힌두교 ${cB3}%</div></div>
+      <div class="compare-h"><span style="flex:1">실제 역사 경향(대략)</span></div>
+      <div style="display:flex;gap:4px"><div class="cbar" style="background:var(--teal);width:${HISTORY[3].a}%;border-radius:6px 0 0 6px">불교 ${HISTORY[3].a}%</div><div class="cbar" style="background:var(--orange);width:${HISTORY[3].b}%;border-radius:0 6px 6px 0">힌두교 ${HISTORY[3].b}%</div></div>
+      <p class="small" style="margin-top:10px">굽타 시대에 힌두교가 왕실 지원과 친숙함을 바탕으로 인도의 주류가 되고, 불교는 인도 밖(우리나라 포함)으로 퍼져나갔습니다.</p>
+    </div>
+    <div class="card" style="background:var(--amber-bg);border-color:#EAD9B0">
+      <p style="margin:0;font-weight:700;color:var(--brown-d)">토론: 우리 반의 선택은 실제 역사와 비슷했나요, 달랐나요? 종교가 퍼지는 데에는 가르침 말고 무엇이 작용했을까요?</p>
+    </div>
+    <button class="btn-ghost" style="width:100%" onclick="quit()">처음으로</button>`;
+}
+
+/* ===================== 학생 ===================== */
+function renderStudentJoin(){
+  clearSubs();
+  root().innerHTML=`
+    <h1>수업에 참여하기</h1>
+    <p class="sub">칠판에 뜬 방 코드와 이름을 입력하세요</p>
+    <div class="card"><div id="sErr"></div>
+      <label>방 코드</label><input id="jc" class="code-in" inputmode="numeric" maxlength="4" placeholder="0000">
+      <label>이름</label><input id="jn" maxlength="12" placeholder="이름 입력"></div>
+    <button class="btn-primary" id="joinBtn" onclick="studentJoin()">입장</button>
+    <button class="btn-ghost" style="width:100%;margin-top:10px" onclick="quit()">뒤로</button>`;
+}
+async function studentJoin(){
+  const code=(document.getElementById("jc").value||"").trim();
+  const name=(document.getElementById("jn").value||"").trim();
+  const e=document.getElementById("sErr");
+  if(code.length!==4){ e.innerHTML=`<div class="err">방 코드 4자리를 입력하세요.</div>`; return; }
+  if(!name){ e.innerHTML=`<div class="err">이름을 입력하세요.</div>`; return; }
+  const btn=document.getElementById("joinBtn"); if(btn){btn.disabled=true; btn.textContent="확인 중…";}
+  let snap;
+  try{ snap=await metaRef(code).get(); }
+  catch(err){ e.innerHTML=`<div class="err">연결 오류: ${esc(err.message)}</div>`; if(btn){btn.disabled=false;btn.textContent="입장";} return; }
+  if(!snap.exists()){ e.innerHTML=`<div class="err">그런 방이 없습니다. 코드를 다시 확인하세요.</div>`; if(btn){btn.disabled=false;btn.textContent="입장";} return; }
+  const id=rid(); const char=CHARACTERS[Math.floor(Math.random()*CHARACTERS.length)];
+  st.code=code; st.id=id; st.char=char; st.myVotes={};
+  try{ await stuRef(code,id).set({name, char, votes:{}}); }
+  catch(err){ e.innerHTML=`<div class="err">참여 저장 실패: ${esc(err.message)}</div>`; if(btn){btn.disabled=false;btn.textContent="입장";} return; }
+  saveSession({role:"student", code, id, char, name});
+  st.view="sChar"; render();
+}
+function renderStudentChar(){
+  clearSubs(); const c=st.char;
+  root().innerHTML=`
+    <h1>당신의 인생</h1>
+    <p class="sub">3,000년 전 인도에서 이렇게 태어났습니다</p>
+    <div class="card" style="border-color:${VARNA_COLOR[c.varna]}">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <div style="font-size:22px;font-weight:800;color:var(--brown)">${esc(c.name)}</div>
+        <span class="pill" style="background:${VARNA_COLOR[c.varna]}">${esc(c.varna)}</span></div>
+      <div class="small" style="margin-bottom:8px">${esc(c.job)}</div>
+      <div class="cardtext">${esc(c.life)}</div>
+    </div>
+    <p class="small">이제부터 이 인물의 처지에서 선택하세요. 여러분 자신의 생각과는 별개입니다.</p>
+    <button class="btn-primary" onclick="st.view='sPlay';render()">시작</button>`;
+}
+function renderStudentPlay(){
+  root().innerHTML=`<div id="spbody"><div class="waitbox"><div class="dot"></div> 교사를 기다리는 중…</div></div>`;
+  clearSubs();
+  subMeta=metaRef(st.code); subMeta.on("value", s=>{ liveMeta=s.val(); drawStudent(); });
+}
+function drawStudent(){
+  const b=document.getElementById("spbody"); if(!b||!liveMeta)return;
+  const r=liveMeta.round;
+  if(r===0){ b.innerHTML=`<div class="waitbox"><div class="ic">⏳</div>수업이 곧 시작됩니다<br><span class="dot"></span> 다른 친구들을 기다리는 중…</div>`; return; }
+  if(r===4){ b.innerHTML=`<div class="waitbox"><div class="ic">✅</div>수업이 끝났습니다.<br>칠판 화면에서 우리 반 결과와<br>실제 역사의 비교를 확인하세요.</div>`; return; }
+  const R=ROUNDS[r]; const mine=st.myVotes[r];
+  const cName=st.char?`${esc(st.char.name)}(${esc(st.char.varna)})`:"";
+  if(mine){ b.innerHTML=`<div class="waitbox"><div class="ic">✅</div>선택 완료<br><span class="small">칠판 화면에서 반 전체 결과를 확인하세요</span><br><br><span class="dot"></span> 다음 라운드 대기 중…</div>`; return; }
+  b.innerHTML=`
+    <div class="small" style="color:var(--orange);font-weight:700;margin-bottom:6px">${R.era}</div>
+    <div class="card"><div class="cardtext">${R.q==='개종할 것인가?'?`<span class="quote">${esc(R.card)}</span>`:esc(R.card)}</div></div>
+    <p class="small" style="margin-bottom:10px"><b>${cName}</b> 으로서 선택하세요 — ${esc(R.q)}</p>
+    <button class="btn-choice" onclick="studentVote(${r},'a')">${esc(R.opts[0].label)}</button>
+    <button class="btn-choice" onclick="studentVote(${r},'b')">${esc(R.opts[1].label)}</button>`;
+}
+async function studentVote(r,k){
+  st.myVotes[r]=k;
+  try{ await stuRef(st.code,st.id).child("votes/"+r).set(k); }
+  catch(e){ st.myVotes[r]=undefined; alert("투표 저장 실패: "+e.message); return; }
+  drawStudent();
+}
+
+function quit(){ clearSubs(); clearSession(); st={view:"landing",code:null,id:null,char:null,myVotes:{}}; render(); }
+
+/* ===================== 시작 시 세션 복구 ===================== */
+async function boot(){
+  if(!fbOk){ render(); return; }
+  const sess=loadSession();
+  if(sess&&sess.code){
+    try{
+      const snap=await metaRef(sess.code).get();
+      if(snap.exists()){
+        st.code=sess.code;
+        if(sess.role==="student"&&sess.id){
+          st.id=sess.id; st.char=sess.char;
+          const ss=await stuRef(sess.code,sess.id).get();
+          st.myVotes=(ss.exists()&&ss.val().votes)||{};
+          st.view="sPlay"; render(); return;
+        }
+        if(sess.role==="teacher"){
+          const m=snap.val();
+          st.view = m.round===0?"tLobby":(m.round>=4?"tDone":"tRound");
+          render(); return;
+        }
+      }
+    }catch(e){}
+  }
+  render();
+}
+boot();
+</script>
+</body>
+</html>

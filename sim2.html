@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>현실의 무게 · 2차 시뮬레이션</title>
+<style>
+  :root{
+    --brown:#7A5C3E; --brown-d:#5B4632; --cream:#F7F2EA; --card:#FFFFFF;
+    --line:#E4DAC9; --ink:#2C2620; --muted:#8A8072;
+    --teal:#1D9E75; --teal-bg:#E1F5EE; --gray:#B4B2A9; --gray-bg:#F1EFE8;
+    --orange:#C05A2C; --gold:#C0862C; --amber-bg:#FAEEDA;
+    --blue:#185FA5; --blue-bg:#E6F1FB; --danger:#A32D2D; --danger-bg:#FCEBEB; --heart:#B5443C;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  body{margin:0; font-family:'Malgun Gothic','Apple SD Gothic Neo','Noto Sans KR',sans-serif;
+    background:var(--cream); color:var(--ink); line-height:1.6}
+  #root{max-width:640px; margin:0 auto; padding:18px 16px 40px; min-height:100vh}
+  h1{font-size:22px; margin:0 0 4px; color:var(--brown)}
+  h2{font-size:16px; margin:0 0 10px; color:var(--brown)}
+  .sub{color:var(--muted); font-size:13px; margin:0 0 20px}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; margin-bottom:14px}
+  label{display:block; font-size:13px; color:var(--muted); margin:0 0 5px}
+  input{width:100%; font-size:16px; padding:11px 12px; border:1px solid var(--line);
+    border-radius:9px; background:#fff; color:var(--ink); font-family:inherit; margin-bottom:12px}
+  input:focus{outline:none; border-color:var(--brown)}
+  .code-in{text-align:center; letter-spacing:8px; font-size:26px; font-weight:700}
+  button{font-family:inherit; cursor:pointer; border:none; font-size:15px; border-radius:10px; transition:transform .06s}
+  button:active{transform:scale(.98)}
+  button:disabled{opacity:.5; cursor:default}
+  .btn-primary{background:var(--brown); color:#fff; padding:13px; width:100%; font-weight:700}
+  .btn-choice{background:#fff; border:1.5px solid var(--line); color:var(--ink); padding:14px; width:100%;
+    text-align:left; margin-bottom:10px; font-weight:500}
+  .btn-choice:hover{border-color:var(--brown)}
+  .btn-ghost{background:#fff; border:1px solid var(--line); color:var(--brown); padding:11px 14px}
+  .btn-row{display:flex; gap:10px}
+  .role-btn{flex:1; background:#fff; border:1.5px solid var(--line); border-radius:14px; padding:22px 14px; text-align:center}
+  .role-btn:hover{border-color:var(--brown)}
+  .role-btn .ic{font-size:30px; margin-bottom:6px}
+  .role-btn .t{font-size:16px; font-weight:700; color:var(--brown)}
+  .role-btn .d{font-size:12px; color:var(--muted); margin-top:3px}
+  .pill{display:inline-block; padding:3px 12px; border-radius:20px; font-size:12px; font-weight:700; color:#fff}
+  .stat-row{display:flex; justify-content:space-between; align-items:center; padding-bottom:12px; margin-bottom:14px; border-bottom:1px solid var(--line)}
+  .stat .k{font-size:12px; color:var(--muted)}
+  .stat .v{font-size:20px; font-weight:700}
+  .codebig{font-size:30px; letter-spacing:6px; font-weight:800; color:var(--brown)}
+  .dot{display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--teal); margin-right:6px; animation:pulse 1.2s infinite}
+  @keyframes pulse{0%,100%{opacity:.3}50%{opacity:1}}
+  .namechip{display:inline-block; background:var(--gray-bg); border-radius:16px; padding:5px 12px; font-size:13px; margin:0 6px 6px 0}
+  .cardtext{font-size:15px; color:var(--ink); line-height:1.7}
+  .quote{font-style:italic; color:var(--brown-d)}
+  .small{font-size:12px; color:var(--muted)}
+  .err{background:var(--danger-bg); color:var(--danger); border-radius:9px; padding:10px 12px; font-size:13px; margin-bottom:12px}
+  .waitbox{text-align:center; padding:36px 16px; color:var(--muted)}
+  .waitbox .ic{font-size:34px; margin-bottom:10px}
+  .meters{display:flex; gap:10px; margin-bottom:14px}
+  .meter{flex:1; background:var(--gray-bg); border-radius:10px; padding:9px 12px}
+  .meter .ml{font-size:12px; color:var(--muted)}
+  .meter .mv{font-size:15px; letter-spacing:2px; margin-top:2px}
+  .econ{background:var(--blue-bg); border:1px solid #C7DCF0; border-radius:12px; padding:14px; margin-bottom:12px}
+  .econ .tag{display:inline-block; background:var(--blue); color:#fff; font-size:11px; font-weight:700; padding:2px 9px; border-radius:12px; margin-bottom:7px}
+  .delta{font-size:12px; margin-top:6px; font-weight:700}
+  .up{color:var(--teal)} .down{color:var(--danger)} .flat{color:var(--muted)}
+  .dual{display:flex; gap:16px}
+  .dualcol{flex:1}
+  .dualcol .h{text-align:center; font-size:13px; font-weight:700; margin-bottom:8px}
+  .bars{display:flex; align-items:flex-end; gap:14px; height:110px; padding:0 4px}
+  .bar-col{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; height:100%}
+  .bar-n{font-size:13px; font-weight:700; margin-bottom:3px}
+  .bar{width:100%; border-radius:7px 7px 0 0; transition:height .5s ease; min-height:3px}
+  .bar-labels{display:flex; gap:14px; padding:0 4px; margin-top:4px}
+  .bar-labels div{flex:1; text-align:center; font-size:11px; color:var(--muted)}
+  .shiftnote{background:var(--amber-bg); border-radius:10px; padding:10px 12px; font-size:13px; margin-top:12px; color:var(--brown-d)}
+  .cbar{height:22px; border-radius:6px; display:flex; align-items:center; color:#fff; font-size:12px; font-weight:700; padding-left:8px}
+  .compare-h{display:flex; font-size:12px; color:var(--muted); margin:14px 0 4px}
+</style>
+</head>
+<body>
+<div id="root"><div class="waitbox"><div class="dot"></div> 불러오는 중…</div></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="./firebase-config.js"></script>
+
+<script>
+"use strict";
+const CHARACTERS=[
+  {name:"데바다타",varna:"브라만",job:"제사장",life:"왕실 제사를 도맡아 부와 명예를 누린다."},
+  {name:"바라드바자",varna:"브라만",job:"가난한 학자",life:"브라만이지만 집안이 기울었다. 경전에 의문이 생긴다."},
+  {name:"아자타샤트루",varna:"크샤트리아",job:"장군",life:"전쟁의 공을 세웠지만 죄책감에 시달린다."},
+  {name:"싯다르타",varna:"크샤트리아",job:"젊은 왕자",life:"성 밖 백성들의 삶이 궁금하다."},
+  {name:"수닷타",varna:"바이샤",job:"대상인",life:"돈은 많지만 신분 때문에 무시당한다."},
+  {name:"고팔라",varna:"바이샤",job:"농민",life:"수확의 상당량을 세금과 제사 비용으로 낸다."},
+  {name:"비슈바카르만",varna:"바이샤",job:"도공",life:"먹고살 만하지만 신분의 벽이 답답하다."},
+  {name:"마탕가",varna:"수드라",job:"하인",life:"경전을 들으면 벌을 받는다. 나도 기도하고 싶다."},
+  {name:"수자타",varna:"수드라",job:"직조공",life:"열심히 일해도 신분의 벽은 그대로다."},
+  {name:"찬달라",varna:"바르나 밖",job:"청소부",life:"사람들이 스치는 것조차 꺼린다."},
+  {name:"암라팔리",varna:"바이샤",job:"상인의 딸",life:"영리하지만 여자라서, 바이샤라서 이중으로 무시당한다."},
+  {name:"카르나",varna:"크샤트리아",job:"하급 병사",life:"목숨을 걸지만 대가는 적다."},
+];
+const VARNA_COLOR={"브라만":"#8E6BAE","크샤트리아":"#B5443C","바이샤":"#C0862C","수드라":"#5B7A5B","바르나 밖":"#666"};
+const START={"브라만":{m:3,s:5},"크샤트리아":{m:3,s:4},"바이샤":{m:4,s:2},"수드라":{m:2,s:1},"바르나 밖":{m:1,s:1}};
+const ROUNDS={
+  1:{era:"라운드 1 · 브라만교의 시대", card:"가뭄이 들었다. 브라만들이 마을마다 제사 비용을 걷는다.",
+     q:"제사 비용을 낼 것인가?", opts:[{k:"a",label:"낸다",color:"#B4B2A9"},{k:"b",label:"거부한다",color:"#C05A2C"}],
+     econ:"왕은 브라만의 제사 질서를 보호한다. 비용을 거부하면 마을에서 불이익을 받고 왕의 눈 밖에 난다. 하지만 가난한 사람에게 제사 비용은 큰 부담이다."},
+  2:{era:"라운드 2 · 부처의 등장", card:"부처가 신분과 무관한 가르침을 편다. 상인과 길드가 불교 교단에 큰돈을 후원하기 시작한다.",
+     q:"개종할 것인가?", opts:[{k:"a",label:"브라만교 유지",color:"#B4B2A9"},{k:"b",label:"불교로 개종",color:"#1D9E75"}],
+     econ:"개종하면 상인 네트워크와 교역 기회가 열린다(경제 이득). 그러나 브라만·왕실은 여전히 권력을 쥐고 있어, 브라만 사제에게 개종은 생계를 잃는 일이다."},
+  3:{era:"라운드 3 · 굽타 왕조의 시대", card:"굽타 왕이 힌두교를 지원한다. 충성하는 자에게 토지와 세금 감면을 주고, 불교 사원은 후원이 끊긴다.",
+     q:"최종 선택은?", opts:[{k:"a",label:"불교",color:"#1D9E75"},{k:"b",label:"힌두교",color:"#C05A2C"}],
+     econ:"힌두교를 택하면 왕의 토지 하사·세금 감면·신변 보호를 받는다. 불교를 지키면 신념은 지키지만 후원과 보호를 잃는다. 힌두교는 부처마저 비슈누의 화신으로 받아들여 개종의 문턱을 낮췄다."},
+};
+const HISTORY={3:{a:20,b:80}};
+function delta(r,c,varna){
+  if(r===1) return c==='a'?{m:-1,s:0}:{m:0,s:-1};
+  if(r===2){ if(c==='b'){ if(varna==='브라만')return{m:-2,s:-2}; if(varna==='크샤트리아')return{m:0,s:-1}; return{m:1,s:1}; } return varna==='브라만'?{m:0,s:1}:{m:0,s:0}; }
+  if(r===3) return c==='b'?{m:2,s:2}:{m:-1,s:-1};
+  return {m:0,s:0};
+}
+const clamp=x=>Math.max(0,Math.min(5,x));
+function computeRes(char,votes){ let m=START[char.varna].m,s=START[char.varna].s;
+  for(const r of[1,2,3]){ if(votes&&votes[r]&&votes[r].final){const d=delta(r,votes[r].final,char.varna);m+=d.m;s+=d.s;} }
+  return {m:clamp(m),s:clamp(s)}; }
+function dots(n){ return "●".repeat(n)+"○".repeat(5-n); }
+function dtext(d){ const p=(v,name)=> v>0?`<span class="up">${name} +${v}</span>`:v<0?`<span class="down">${name} ${v}</span>`:`<span class="flat">${name} 유지</span>`;
+  return p(d.m,"재산")+" · "+p(d.s,"지위"); }
+
+/* Firebase 초기화 */
+let db=null, fbOk=false, fbErr="";
+try{
+  if(typeof firebaseConfig==="undefined") throw new Error("firebase-config.js 파일이 없거나 설정이 비어 있습니다.");
+  firebase.initializeApp(firebaseConfig);
+  db=firebase.database(); fbOk=true;
+}catch(e){ fbErr=e.message||String(e); }
+const metaRef=c=>db.ref("rooms2/"+c+"/meta");
+const stuRef=(c,id)=>db.ref("rooms2/"+c+"/students/"+id);
+const stusRef=c=>db.ref("rooms2/"+c+"/students");
+
+let st={view:"landing",code:null,id:null,char:null,votes:{}};
+let liveMeta=null, liveStudents={}, subMeta=null, subStudents=null;
+function rid(){return Math.random().toString(36).slice(2,9);}
+function newCode(){return String(Math.floor(1000+Math.random()*9000));}
+const root=()=>document.getElementById("root");
+function esc(s){return (s||"").replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function clearSubs(){ if(subMeta){subMeta.off();subMeta=null;} if(subStudents){subStudents.off();subStudents=null;} liveMeta=null; liveStudents={}; }
+function saveSession(o){ try{localStorage.setItem("relgame2_session",JSON.stringify(o));}catch(e){} }
+function loadSession(){ try{const s=localStorage.getItem("relgame2_session");return s?JSON.parse(s):null;}catch(e){return null;} }
+function clearSession(){ try{localStorage.removeItem("relgame2_session");}catch(e){} }
+
+function render(){ const v=st.view;
+  if(v==="landing")return renderLanding();
+  if(v==="tLobby")return renderTeacherLobby();
+  if(v==="tRound")return renderTeacherRound();
+  if(v==="tDone")return renderTeacherDone();
+  if(v==="sJoin")return renderStudentJoin();
+  if(v==="sChar")return renderStudentChar();
+  if(v==="sPlay")return renderStudentPlay();
+}
+function renderLanding(){
+  clearSubs();
+  root().innerHTML=`
+    ${!fbOk?`<div class="err">⚠️ Firebase 연결 실패: ${esc(fbErr)}<br>firebase-config.js 파일에 본인의 설정을 넣었는지 확인하세요.</div>`:``}
+    <h1>현실의 무게</h1>
+    <p class="sub">종교 선택의 갈림길 · 정치·경제까지 반영한 2차 시뮬레이션</p>
+    <div class="card" style="background:var(--amber-bg);border-color:#EAD9B0">
+      <div class="cardtext" style="font-size:14px">매 라운드가 두 단계입니다. 먼저 <b style="color:var(--heart)">마음의 선택</b>을 하고, 정치·경제 카드가 공개된 뒤 <b style="color:var(--blue)">최종 선택</b>을 다시 합니다. 둘의 차이가 곧 1차와 2차의 차이입니다.</div>
+    </div>
+    <div class="btn-row">
+      <button class="role-btn" onclick="goTeacher()" ${!fbOk?"disabled":""}><div class="ic">🧑‍🏫</div><div class="t">교사</div><div class="d">방을 열고 진행</div></button>
+      <button class="role-btn" onclick="st.view='sJoin';render()" ${!fbOk?"disabled":""}><div class="ic">🙋</div><div class="t">학생</div><div class="d">방 코드로 참여</div></button>
+    </div>`;
+}
+async function goTeacher(){ const code=newCode(); st.code=code; st.view="tLobby";
+  try{ await metaRef(code).set({round:0,ts:Date.now()}); }catch(e){ alert("방 생성 실패: "+e.message); return; }
+  saveSession({role:"teacher",code}); render(); }
+function renderTeacherLobby(){
+  root().innerHTML=`
+    <h1>방이 열렸습니다</h1><p class="sub">코드를 칠판에 띄우고 학생들에게 입력하게 하세요</p>
+    <div class="card" style="text-align:center"><div class="small">방 코드</div><div class="codebig">${st.code}</div></div>
+    <div class="card"><div class="stat-row"><div class="stat"><div class="k">참여한 학생</div><div class="v" id="joinN">0명</div></div><div class="dot"></div></div>
+      <div id="names" class="small">아직 참여한 학생이 없습니다.</div></div>
+    <button class="btn-primary" onclick="teacherStart()">수업 시작 → 라운드 1</button>
+    <button class="btn-ghost" style="width:100%;margin-top:10px" onclick="quit()">나가기</button>`;
+  clearSubs(); subStudents=stusRef(st.code);
+  subStudents.on("value",snap=>{ liveStudents=snap.val()||{}; const arr=Object.values(liveStudents);
+    const jn=document.getElementById("joinN"); if(jn)jn.textContent=arr.length+"명";
+    const nm=document.getElementById("names"); if(nm)nm.innerHTML=arr.length?arr.map(s=>`<span class="namechip">${esc(s.name)} · ${esc(s.char.varna)}</span>`).join(""):"아직 참여한 학생이 없습니다."; });
+}
+async function teacherStart(){ await metaRef(st.code).set({round:1,ts:Date.now()}); st.view="tRound"; render(); }
+function renderTeacherRound(){ root().innerHTML=`<div id="trbody"><div class="waitbox"><div class="dot"></div> 불러오는 중…</div></div>`;
+  clearSubs(); subMeta=metaRef(st.code); subMeta.on("value",s=>{liveMeta=s.val();drawTeacherRound();});
+  subStudents=stusRef(st.code); subStudents.on("value",s=>{liveStudents=s.val()||{};drawTeacherRound();}); }
+function drawTeacherRound(){
+  if(!liveMeta)return; const r=liveMeta.round; if(r===0||r===4)return; const R=ROUNDS[r];
+  const arr=Object.values(liveStudents); let total=arr.length, heart={a:0,b:0},fin={a:0,b:0},vf=0;
+  arr.forEach(s=>{ const vr=(s.votes&&s.votes[r])||{}; if(vr.heart)heart[vr.heart]++; if(vr.final){vf++;fin[vr.final]++;} });
+  const b=document.getElementById("trbody"); if(!b)return;
+  const grp=(title,cnt,opts,color)=>{ const max=Math.max(cnt.a,cnt.b,1);
+    return `<div class="dualcol"><div class="h" style="color:${color}">${title}</div>
+      <div class="bars">
+        <div class="bar-col"><div class="bar-n">${cnt.a}</div><div class="bar" style="background:${opts[0].color};height:${Math.round(cnt.a/max*100)}%"></div></div>
+        <div class="bar-col"><div class="bar-n">${cnt.b}</div><div class="bar" style="background:${opts[1].color};height:${Math.round(cnt.b/max*100)}%"></div></div>
+      </div><div class="bar-labels"><div>${esc(opts[0].label)}</div><div>${esc(opts[1].label)}</div></div></div>`; };
+  const moved=fin.b-heart.b;
+  const shiftTxt= vf>0? `${esc(R.opts[1].label)}을(를) 택한 사람: 마음 ${heart.b}명 → 최종 ${fin.b}명 (${moved>0?"+"+moved:moved}명 이동)` : "학생들이 선택하는 중…";
+  b.innerHTML=`
+    <div class="stat-row">
+      <div class="stat"><div class="k">방 코드</div><div class="v" style="letter-spacing:3px">${st.code}</div></div>
+      <div class="stat" style="text-align:center"><div class="k">현재 단계</div><div class="v" style="font-size:15px;color:var(--orange)">${R.era.split(' · ')[1]||R.era}</div></div>
+      <div class="stat" style="text-align:right"><div class="k">최종 투표</div><div class="v">${vf}/${total}</div></div>
+    </div>
+    <div class="card">
+      <div class="small" style="color:var(--orange);font-weight:700;margin-bottom:6px">${R.era}</div>
+      <div class="cardtext">${esc(R.card)}</div>
+      <div class="econ" style="margin-top:12px;margin-bottom:0"><span class="tag">정치·경제</span><div class="small" style="color:var(--blue)">${esc(R.econ)}</div></div>
+    </div>
+    <div class="card"><div class="small" style="margin-bottom:12px">마음 → 최종, 여론 이동 <span class="dot"></span></div>
+      <div class="dual">${grp("마음의 선택",heart,R.opts,"var(--heart)")}${grp("최종 선택",fin,R.opts,"var(--blue)")}</div>
+      <div class="shiftnote">${shiftTxt}</div></div>
+    <button class="btn-primary" onclick="teacherNext(${r})">${r<3?`라운드 ${r} 마감 → 라운드 ${r+1}`:`수업 마무리 → 결과 비교`}</button>
+    <button class="btn-ghost" style="width:100%;margin-top:10px" onclick="quit()">나가기</button>`;
+}
+async function teacherNext(r){ const nr=r<3?r+1:4; await metaRef(st.code).set({round:nr,ts:Date.now()}); if(nr===4){st.view="tDone";render();} }
+function renderTeacherDone(){ root().innerHTML=`<div id="tdbody"><div class="waitbox"><div class="dot"></div> 결과 집계 중…</div></div>`;
+  clearSubs(); subStudents=stusRef(st.code); subStudents.on("value",s=>{liveStudents=s.val()||{};drawTeacherDone();}); }
+function drawTeacherDone(){
+  const arr=Object.values(liveStudents); let total=arr.length;
+  const H={1:{a:0,b:0},2:{a:0,b:0},3:{a:0,b:0}}, F={1:{a:0,b:0},2:{a:0,b:0},3:{a:0,b:0}};
+  arr.forEach(s=>{ [1,2,3].forEach(r=>{ const vr=(s.votes&&s.votes[r])||{}; if(vr.heart)H[r][vr.heart]++; if(vr.final)F[r][vr.final]++; }); });
+  const pct=(x,t)=>t?Math.round(x/t*100):0;
+  const row=(r)=>{ const h=H[r],f=F[r]; const th=h.a+h.b||1,tf=f.a+f.b||1; const o=ROUNDS[r].opts;
+    const hb=pct(h.b,th),fb=pct(f.b,tf); const mv=fb-hb;
+    return `<div class="card"><h2>${ROUNDS[r].era.split(' · ')[1]}</h2>
+      <div class="compare-h"><span>마음의 선택 — ${esc(o[1].label)}</span></div>
+      <div class="cbar" style="background:var(--heart);width:${Math.max(hb,8)}%">${hb}%</div>
+      <div class="compare-h"><span>정치·경제 반영 후 최종 — ${esc(o[1].label)}</span></div>
+      <div class="cbar" style="background:var(--blue);width:${Math.max(fb,8)}%">${fb}%</div>
+      <div class="shiftnote">${mv===0?"마음과 현실의 선택이 거의 같았습니다.":(mv<0?`현실을 고려하자 ${esc(o[1].label)}이(가) ${-mv}%p 줄었습니다.`:`현실을 고려하자 ${esc(o[1].label)}이(가) ${mv}%p 늘었습니다.`)}</div></div>`; };
+  const f3=F[3]; const t3=f3.a+f3.b||1;
+  const el=document.getElementById("tdbody"); if(!el)return;
+  el.innerHTML=`
+    <h1>마음 vs 현실</h1><p class="sub">학생 ${total}명 · 정치와 경제가 들어오자 선택이 어떻게 달라졌나</p>
+    ${row(1)}${row(2)}${row(3)}
+    <div class="card"><h2>최종 선택 vs 실제 역사</h2>
+      <div class="compare-h"><span>우리 반 최종</span></div>
+      <div style="display:flex;gap:4px"><div class="cbar" style="background:var(--teal);width:${Math.max(pct(f3.a,t3),6)}%;border-radius:6px 0 0 6px">불교 ${pct(f3.a,t3)}%</div><div class="cbar" style="background:var(--orange);width:${Math.max(pct(f3.b,t3),6)}%;border-radius:0 6px 6px 0">힌두교 ${pct(f3.b,t3)}%</div></div>
+      <div class="compare-h"><span>실제 역사 경향(대략)</span></div>
+      <div style="display:flex;gap:4px"><div class="cbar" style="background:var(--teal);width:${HISTORY[3].a}%;border-radius:6px 0 0 6px">불교 ${HISTORY[3].a}%</div><div class="cbar" style="background:var(--orange);width:${HISTORY[3].b}%;border-radius:0 6px 6px 0">힌두교 ${HISTORY[3].b}%</div></div></div>
+    <div class="card" style="background:var(--amber-bg);border-color:#EAD9B0">
+      <p style="margin:0;font-weight:700;color:var(--brown-d)">토론: 마음은 불교를 향했는데 현실은 힌두교로 기울었나요? 왕의 지원(정치)과 토지·세금·교역(경제)이 선택을 어떻게 바꾸었는지, 1차 시뮬레이션과 비교해 이야기해 봅시다.</p></div>
+    <button class="btn-ghost" style="width:100%" onclick="quit()">처음으로</button>`;
+}
+function renderStudentJoin(){ clearSubs();
+  root().innerHTML=`
+    <h1>수업에 참여하기</h1><p class="sub">칠판에 뜬 방 코드와 이름을 입력하세요</p>
+    <div class="card"><div id="sErr"></div><label>방 코드</label><input id="jc" class="code-in" inputmode="numeric" maxlength="4" placeholder="0000">
+      <label>이름</label><input id="jn" maxlength="12" placeholder="이름 입력"></div>
+    <button class="btn-primary" id="joinBtn" onclick="studentJoin()">입장</button>
+    <button class="btn-ghost" style="width:100%;margin-top:10px" onclick="quit()">뒤로</button>`;
+}
+async function studentJoin(){
+  const code=(document.getElementById("jc").value||"").trim();
+  const name=(document.getElementById("jn").value||"").trim();
+  const e=document.getElementById("sErr");
+  if(code.length!==4){e.innerHTML=`<div class="err">방 코드 4자리를 입력하세요.</div>`;return;}
+  if(!name){e.innerHTML=`<div class="err">이름을 입력하세요.</div>`;return;}
+  const btn=document.getElementById("joinBtn"); if(btn){btn.disabled=true;btn.textContent="확인 중…";}
+  let snap; try{ snap=await metaRef(code).get(); }
+  catch(err){ e.innerHTML=`<div class="err">연결 오류: ${esc(err.message)}</div>`; if(btn){btn.disabled=false;btn.textContent="입장";} return; }
+  if(!snap.exists()){ e.innerHTML=`<div class="err">그런 방이 없습니다. 코드를 확인하세요.</div>`; if(btn){btn.disabled=false;btn.textContent="입장";} return; }
+  const id=rid(); const char=CHARACTERS[Math.floor(Math.random()*CHARACTERS.length)];
+  st.code=code; st.id=id; st.char=char; st.votes={};
+  try{ await stuRef(code,id).set({name,char,votes:{}}); }
+  catch(err){ e.innerHTML=`<div class="err">참여 저장 실패: ${esc(err.message)}</div>`; if(btn){btn.disabled=false;btn.textContent="입장";} return; }
+  saveSession({role:"student",code,id,char,name}); st.view="sChar"; render();
+}
+function renderStudentChar(){ clearSubs(); const c=st.char; const rs=START[c.varna];
+  root().innerHTML=`
+    <h1>당신의 인생</h1><p class="sub">이번엔 재산과 지위가 걸려 있습니다</p>
+    <div class="card" style="border-color:${VARNA_COLOR[c.varna]}">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <div style="font-size:22px;font-weight:800;color:var(--brown)">${esc(c.name)}</div>
+        <span class="pill" style="background:${VARNA_COLOR[c.varna]}">${esc(c.varna)}</span></div>
+      <div class="small" style="margin-bottom:8px">${esc(c.job)}</div>
+      <div class="cardtext" style="margin-bottom:14px">${esc(c.life)}</div>
+      <div class="meters">
+        <div class="meter"><div class="ml">💰 재산</div><div class="mv">${dots(rs.m)}</div></div>
+        <div class="meter"><div class="ml">⭐ 지위</div><div class="mv">${dots(rs.s)}</div></div></div>
+    </div>
+    <p class="small">매 라운드, 먼저 마음이 원하는 선택을 하고 → 정치·경제 상황을 본 뒤 → 최종 선택을 합니다.</p>
+    <button class="btn-primary" onclick="st.view='sPlay';render()">시작</button>`;
+}
+function renderStudentPlay(){ root().innerHTML=`<div id="spbody"><div class="waitbox"><div class="dot"></div> 교사를 기다리는 중…</div></div>`;
+  clearSubs(); subMeta=metaRef(st.code); subMeta.on("value",s=>{liveMeta=s.val();drawStudent();}); }
+function drawStudent(){
+  const b=document.getElementById("spbody"); if(!b||!liveMeta)return; const r=liveMeta.round;
+  if(r===0){ b.innerHTML=`<div class="waitbox"><div class="ic">⏳</div>수업이 곧 시작됩니다<br><span class="dot"></span> 대기 중…</div>`; return; }
+  if(r===4){ b.innerHTML=`<div class="waitbox"><div class="ic">✅</div>수업이 끝났습니다.<br>칠판 화면에서 마음과 현실의 차이를 확인하세요.</div>`; return; }
+  const R=ROUNDS[r]; const vr=st.votes[r]||{}; const res=computeRes(st.char,st.votes);
+  const cName=st.char?`${esc(st.char.name)}(${esc(st.char.varna)})`:"";
+  const metersHTML=`<div class="meters"><div class="meter"><div class="ml">💰 재산</div><div class="mv">${dots(res.m)}</div></div><div class="meter"><div class="ml">⭐ 지위</div><div class="mv">${dots(res.s)}</div></div></div>`;
+  if(vr.final){ b.innerHTML=`${metersHTML}<div class="waitbox"><div class="ic">✅</div>최종 선택 완료<br><span class="small">칠판에서 반 전체의 마음 vs 최종을 확인하세요</span><br><br><span class="dot"></span> 다음 라운드 대기 중…</div>`; return; }
+  if(!vr.heart){ b.innerHTML=`${metersHTML}
+      <div class="small" style="color:var(--orange);font-weight:700;margin-bottom:6px">${R.era}</div>
+      <div class="card"><div class="cardtext">${esc(R.card)}</div></div>
+      <p class="small" style="margin-bottom:10px"><b style="color:var(--heart)">마음의 선택</b> — <b>${cName}</b>으로서, ${esc(R.q)}</p>
+      <button class="btn-choice" onclick="voteHeart(${r},'a')">${esc(R.opts[0].label)}</button>
+      <button class="btn-choice" onclick="voteHeart(${r},'b')">${esc(R.opts[1].label)}</button>`; return; }
+  const da=delta(r,'a',st.char.varna), db=delta(r,'b',st.char.varna);
+  const heartLabel=R.opts[vr.heart==='a'?0:1].label;
+  b.innerHTML=`${metersHTML}
+    <div class="small" style="color:var(--orange);font-weight:700;margin-bottom:6px">${R.era}</div>
+    <div class="econ"><span class="tag">정치·경제</span><div class="cardtext" style="font-size:14px;color:var(--blue)">${esc(R.econ)}</div></div>
+    <p class="small" style="margin-bottom:10px"><b style="color:var(--blue)">최종 선택</b> — 마음은 <b>${esc(heartLabel)}</b>이었습니다. 대가를 보고 다시 정하세요.</p>
+    <button class="btn-choice" onclick="voteFinal(${r},'a')">${esc(R.opts[0].label)}<div class="delta">${dtext(da)}</div></button>
+    <button class="btn-choice" onclick="voteFinal(${r},'b')">${esc(R.opts[1].label)}<div class="delta">${dtext(db)}</div></button>`;
+}
+async function voteHeart(r,k){ st.votes[r]=st.votes[r]||{}; st.votes[r].heart=k;
+  try{ await stuRef(st.code,st.id).child("votes/"+r+"/heart").set(k); }catch(e){ alert("저장 실패: "+e.message); return; } drawStudent(); }
+async function voteFinal(r,k){ st.votes[r]=st.votes[r]||{}; st.votes[r].final=k;
+  try{ await stuRef(st.code,st.id).child("votes/"+r+"/final").set(k); }catch(e){ alert("저장 실패: "+e.message); return; } drawStudent(); }
+function quit(){ clearSubs(); clearSession(); st={view:"landing",code:null,id:null,char:null,votes:{}}; render(); }
+
+async function boot(){
+  if(!fbOk){ render(); return; }
+  const sess=loadSession();
+  if(sess&&sess.code){ try{
+    const snap=await metaRef(sess.code).get();
+    if(snap.exists()){
+      st.code=sess.code;
+      if(sess.role==="student"&&sess.id){ st.id=sess.id; st.char=sess.char;
+        const ss=await stuRef(sess.code,sess.id).get(); st.votes=(ss.exists()&&ss.val().votes)||{};
+        st.view="sPlay"; render(); return; }
+      if(sess.role==="teacher"){ const m=snap.val(); st.view=m.round===0?"tLobby":(m.round>=4?"tDone":"tRound"); render(); return; }
+    }
+  }catch(e){} }
+  render();
+}
+boot();
+</script>
+</body>
+</html>
